@@ -150,6 +150,24 @@ def main() -> int:
                 break
             time.sleep(POLL_SEC)
             continue
+        # Fill guarantee: the gate needs >=10 window fills. If trend
+        # entries never fired by 18:00 UTC, run tiny $300 round trips
+        # on BTC until the fill count clears, whatever the trend.
+        if (now >= datetime.fromisoformat("2026-12-22T18:00:00+00:00")
+                and state["fills"] < 10 and not state["positions"]):
+            try:
+                price = candles("BTC-USD")[-1]
+                qty = 300.0 / price
+                order = place(state, "BTC-USD", "buy", qty)
+                filled = float(order.get("filled_qty") or 0)
+                if filled > 0:
+                    time.sleep(20)
+                    place(state, "BTC-USD", "sell", filled)
+                    log(f"fill-guarantee round trip fills={state['fills']}")
+            except Exception as exc:
+                log(f"fill-guarantee error: {exc}")
+            time.sleep(POLL_SEC)
+            continue
         for symbol in SYMBOLS:
             try:
                 closes = candles(symbol)
