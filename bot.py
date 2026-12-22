@@ -176,6 +176,7 @@ def main() -> int:
                 continue
             price = closes[-1]
             r30, r5 = trend(closes)
+            log(f"scan {symbol} price={price:.2f} r30={r30:.4%} r5={r5:.4%}")
             pos = state["positions"].get(symbol)
             if pos:
                 ret = price / pos["avg"] - 1.0
